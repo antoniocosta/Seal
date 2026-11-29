@@ -14,8 +14,6 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 
 class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
-    val downloader = get<DownloaderV2>()
-
     companion object {
         private const val TAG = "CancelReceiver"
         private const val PACKAGE_NAME_PREFIX = "com.junkfood.seal."
@@ -32,13 +30,14 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
 
     override fun onReceive(context: Context?, intent: Intent?) {
         if (intent == null) return
+        val downloader = get<DownloaderV2>()
         val notificationId = intent.getIntExtra(NOTIFICATION_ID_KEY, 0)
         val action = intent.getIntExtra(ACTION_KEY, ACTION_CANCEL_TASK)
         Log.d(TAG, "onReceive: $action")
         when (action) {
             ACTION_CANCEL_TASK -> {
                 val taskId = intent.getStringExtra(TASK_ID_KEY)
-                cancelTask(taskId, notificationId)
+                cancelTask(downloader, taskId, notificationId)
             }
 
             ACTION_ERROR_REPORT -> {
@@ -48,7 +47,7 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
         }
     }
 
-    private fun cancelTask(taskId: String?, notificationId: Int) {
+    private fun cancelTask(downloader: DownloaderV2, taskId: String?, notificationId: Int) {
         if (taskId.isNullOrEmpty()) return
         NotificationUtil.cancelNotification(notificationId)
         val res = downloader.cancel(taskId)
