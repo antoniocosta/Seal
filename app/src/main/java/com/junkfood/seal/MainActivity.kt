@@ -13,6 +13,7 @@ import com.junkfood.seal.ui.common.LocalDarkTheme
 import com.junkfood.seal.ui.common.SettingsProvider
 import com.junkfood.seal.ui.page.AppEntry
 import com.junkfood.seal.ui.page.downloadv2.configure.DownloadDialogViewModel
+import com.junkfood.seal.ui.page.downloadv2.configure.sharedLinkAction
 import com.junkfood.seal.ui.theme.SealTheme
 import com.junkfood.seal.util.PreferenceUtil
 import com.junkfood.seal.util.matchUrlFromSharedText
@@ -36,7 +37,7 @@ class MainActivity : AppCompatActivity() {
         context = this.baseContext
         if (savedInstanceState == null) {
             intent.getSharedURL()?.let { url ->
-                dialogViewModel.postAction(DownloadDialogViewModel.Action.ShowSheet(listOf(url)))
+                dialogViewModel.postAction(sharedLinkAction(url))
             }
         }
         setContent {
@@ -64,7 +65,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         val url = intent.getSharedURL()
         if (url != null) {
-            dialogViewModel.postAction(DownloadDialogViewModel.Action.ShowSheet(listOf(url)))
+            dialogViewModel.postAction(sharedLinkAction(url))
         }
     }
 

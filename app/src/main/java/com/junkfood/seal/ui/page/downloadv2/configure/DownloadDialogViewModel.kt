@@ -5,8 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.junkfood.seal.database.objects.CommandTemplate
 import com.junkfood.seal.download.DownloaderV2
 import com.junkfood.seal.download.Task
+import com.junkfood.seal.util.CONFIGURE
+import com.junkfood.seal.util.CUSTOM_COMMAND
 import com.junkfood.seal.util.DownloadUtil
 import com.junkfood.seal.util.PlaylistResult
+import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.VideoInfo
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +21,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TAG = "DownloadDialogViewModel"
+
+/**
+ * What to do with a link shared to Seal: Download right away with the saved preferences when
+ * "Configure before download" is off, otherwise show the sheet. Custom commands always show the
+ * sheet, so another app can't run one without a tap.
+ */
+fun sharedLinkAction(url: String): DownloadDialogViewModel.Action =
+    if (!CONFIGURE.getBoolean() && !CUSTOM_COMMAND.getBoolean())
+        DownloadDialogViewModel.Action.DownloadWithPreset(
+            listOf(url),
+            DownloadUtil.DownloadPreferences.createFromPreferences(),
+        )
+    else DownloadDialogViewModel.Action.ShowSheet(listOf(url))
 
 class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel() {
 
