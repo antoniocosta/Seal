@@ -31,7 +31,7 @@ object NotificationUtil {
     private val notificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private const val PROGRESS_MAX = 100
-    private const val PROGRESS_INITIAL = 0
+    private const val PROGRESS_INITIAL = -1
     private const val CHANNEL_ID = "download_notification"
     private const val SERVICE_CHANNEL_ID = "download_service"
     private const val NOTIFICATION_GROUP_ID = "seal.download.notification"
@@ -93,7 +93,7 @@ object NotificationUtil {
         NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_seal)
             .setContentTitle(title)
-            .setProgress(PROGRESS_MAX, progress, progress <= 0)
+            .setProgress(PROGRESS_MAX, progress, progress < 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
