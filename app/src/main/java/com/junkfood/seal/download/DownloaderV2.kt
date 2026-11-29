@@ -146,8 +146,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                     val preState = state.downloadState
                     val downloadState =
                         when (preState) {
-                            is FetchingInfo,
-                            Idle -> {
+                            is FetchingInfo -> {
                                 Canceled(action = FetchInfo)
                             }
                             is Running -> {
