@@ -201,7 +201,9 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
         ) {
             it?.let { uri ->
                 App.updateDownloadDir(uri, editingDirectory)
-                if (editingDirectory != Directory.SDCARD) {
+                if (editingDirectory == Directory.SDCARD) {
+                    sdcardUri = uri.toString()
+                } else {
                     val path = FileUtil.getRealPath(uri)
                     when (editingDirectory) {
                         Directory.AUDIO -> {
@@ -212,13 +214,11 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                             videoDirectoryText = path
                         }
 
-                        Directory.SDCARD -> {
-                            sdcardUri = uri.toString()
-                        }
-
                         Directory.CUSTOM_COMMAND -> {
                             customCommandDirectory = path
                         }
+
+                        else -> {}
                     }
                 }
             }
