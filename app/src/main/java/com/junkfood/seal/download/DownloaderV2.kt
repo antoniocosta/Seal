@@ -304,7 +304,8 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
     }
 
     private fun Task.prepare() {
-        check(downloadState == Idle)
+        // The state can change between doYourWork() picking the task and this call
+        if (downloadState != Idle) return
         if (type is TypeInfo.CustomCommand) {
             execute()
         } else {
@@ -347,7 +348,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
     }
 
     private fun Task.download() {
-        check(downloadState == ReadyWithInfo && info != null)
+        if (downloadState != ReadyWithInfo || info == null) return
         if (type is TypeInfo.CustomCommand) {
             execute()
             return
@@ -449,12 +450,14 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
             is DownloadState.Restartable -> {
                 downloadState =
                     when (preState.action) {
-                        Download -> ReadyWithInfo
+                        // Custom commands never fetch info, so they start again from Idle
+                        Download -> if (type is TypeInfo.CustomCommand) Idle else ReadyWithInfo
                         FetchInfo -> Idle
                     }
             }
             else -> {
-                throw IllegalStateException()
+                // A second tap on Resume before the UI updates lands here
+                Log.w(TAG, "restartImpl: ignoring restart in state $preState")
             }
         }
     }
