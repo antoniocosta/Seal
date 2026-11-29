@@ -132,21 +132,35 @@ class App : Application() {
         lateinit var packageInfo: PackageInfo
 
         var isServiceRunning = false
+        @Volatile private var boundDownloadService: DownloadService? = null
 
         private val connection =
             object : ServiceConnection {
                 override fun onServiceConnected(className: ComponentName, service: IBinder) {
                     val binder = service as DownloadService.DownloadServiceBinder
+                    boundDownloadService = binder.getService()
                     isServiceRunning = true
                 }
 
-                override fun onServiceDisconnected(arg0: ComponentName) {}
+                override fun onServiceDisconnected(arg0: ComponentName) {
+                    boundDownloadService = null
+                }
             }
+
+        fun retryForegroundPromotionIfNeeded() {
+            boundDownloadService?.retryPromoteToForegroundIfNeeded()
+        }
 
         fun startService() {
             if (isServiceRunning) return
-            Intent(context.applicationContext, DownloadService::class.java).also { intent ->
-                context.applicationContext.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+            runCatching {
+                Intent(context.applicationContext, DownloadService::class.java).also { intent ->
+                    context.applicationContext.bindService(
+                        intent,
+                        connection,
+                        Context.BIND_AUTO_CREATE,
+                    )
+                }
             }
         }
 
@@ -154,6 +168,7 @@ class App : Application() {
             if (!isServiceRunning) return
             try {
                 isServiceRunning = false
+                boundDownloadService = null
                 context.applicationContext.run { unbindService(connection) }
             } catch (e: Exception) {
                 e.printStackTrace()
