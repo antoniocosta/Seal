@@ -738,7 +738,7 @@ object DownloadUtil {
                         addOption("--concurrent-fragments", concurrentFragments)
                     }
 
-                    if (extractAudio || (videoInfo.vcodec == "none")) {
+                    if (extractAudio || (formatIdString.isEmpty() && videoInfo.vcodec == "none")) {
                         if (privateDirectory) pathBuilder.append(App.privateDownloadDir)
                         else pathBuilder.append(audioDownloadDir)
                         addOptionsForAudioDownloads(
