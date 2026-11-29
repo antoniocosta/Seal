@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.os.Build
 import android.os.Environment
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshotFlow
@@ -44,6 +45,9 @@ import org.koin.core.component.KoinComponent
 private const val TAG = "DownloaderV2"
 
 private const val MAX_CONCURRENCY = 3
+
+/** yt-dlp reports progress on every output line. Update the task and notification at most this often. */
+private const val PROGRESS_THROTTLE_MS = 500L
 
 /**
  * Without All files access, Android blocks opening files in Download/ that another app created,
@@ -354,11 +358,19 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         }
         scope
             .launch(Dispatchers.Default) {
+                var lastProgressUpdate = 0L
                 DownloadUtil.downloadVideo(
                         videoInfo = info,
                         taskId = id,
                         downloadPreferences = preferences,
-                        progressCallback = { progressPercentage, _, text ->
+                        progressCallback = progress@{ progressPercentage, _, text ->
+                            val now = SystemClock.elapsedRealtime()
+                            if (
+                                progressPercentage < 100f &&
+                                    now - lastProgressUpdate < PROGRESS_THROTTLE_MS
+                            )
+                                return@progress
+                            lastProgressUpdate = now
                             val progress = progressPercentage / 100f
                             when (val preState = downloadState) {
                                 is Running -> {
@@ -472,10 +484,18 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         val template = type.template
         scope
             .launch {
-                DownloadUtil.executeCustomCommandTask(url, id, template, preferences) {
+                var lastProgressUpdate = 0L
+                DownloadUtil.executeCustomCommandTask(url, id, template, preferences) progress@{
                         progressPercentage,
                         _,
                         text ->
+                        val now = SystemClock.elapsedRealtime()
+                        if (
+                            progressPercentage < 100f &&
+                                now - lastProgressUpdate < PROGRESS_THROTTLE_MS
+                        )
+                            return@progress
+                        lastProgressUpdate = now
                         val progress = progressPercentage / 100f
                         when (val preState = downloadState) {
                             is Running -> {
