@@ -7,20 +7,48 @@ import android.content.Intent
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.util.Log
 import com.junkfood.seal.util.NotificationUtil
 import com.junkfood.seal.util.NotificationUtil.SERVICE_NOTIFICATION_ID
 
 private const val TAG = "DownloadService"
 
+/** Safety net so a leaked wake lock can't drain the battery. */
+private const val WAKE_LOCK_TIMEOUT_MS = 4 * 60 * 60 * 1000L
+
 /** This `Service` does nothing */
 class DownloadService : Service() {
 
     @Volatile private var isForegroundActive = false
 
+    /** Keeps the CPU awake while downloads run, so they don't stall with the screen off. */
+    private var wakeLock: PowerManager.WakeLock? = null
+
     override fun onBind(intent: Intent): IBinder {
         attemptPromoteToForeground()
+        acquireWakeLock()
         return DownloadServiceBinder()
+    }
+
+    private fun acquireWakeLock() {
+        if (wakeLock?.isHeld == true) return
+        wakeLock =
+            runCatching {
+                    getSystemService(PowerManager::class.java)
+                        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Seal:download")
+                        .apply {
+                            setReferenceCounted(false)
+                            acquire(WAKE_LOCK_TIMEOUT_MS)
+                        }
+                }
+                .onFailure { Log.w(TAG, "Could not acquire wake lock", it) }
+                .getOrNull()
+    }
+
+    private fun releaseWakeLock() {
+        runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
+        wakeLock = null
     }
 
     /**
@@ -57,6 +85,7 @@ class DownloadService : Service() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         Log.d(TAG, "onUnbind: ")
+        releaseWakeLock()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
@@ -64,6 +93,11 @@ class DownloadService : Service() {
         }
         stopSelf()
         return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        releaseWakeLock()
+        super.onDestroy()
     }
 
     inner class DownloadServiceBinder : Binder() {
