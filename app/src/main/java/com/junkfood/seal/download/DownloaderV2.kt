@@ -123,7 +123,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         scope.launch(Dispatchers.Default) {
             snapshotFlow
                 .onEach { doYourWork() }
-                .map { it.countRunning() }
+                .map { it.countActive() }
                 .distinctUntilChanged()
                 .collect { if (it > 0) App.startService() else App.stopService() }
         }
@@ -171,6 +171,21 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
     private fun Map<Task, Task.State>.countRunning(): Int = count { (_, state) ->
         state.downloadState is Running || state.downloadState is FetchingInfo
+    }
+
+    /**
+     * Tasks that keep the service alive. Queued tasks count too, so the service doesn't stop in the
+     * moment between fetching info and downloading, when the app may be in the background and can't
+     * start it again in the foreground.
+     */
+    private fun Map<Task, Task.State>.countActive(): Int = count { (_, state) ->
+        when (state.downloadState) {
+            Idle,
+            ReadyWithInfo,
+            is FetchingInfo,
+            is Running -> true
+            else -> false
+        }
     }
 
     override fun getTaskStateMap(): SnapshotStateMap<Task, Task.State> {
