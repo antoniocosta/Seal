@@ -14,7 +14,11 @@ plugins {
     alias(libs.plugins.ktfmt.gradle)
 }
 
-val keystorePropertiesFile: File = rootProject.file("keystore.properties")
+// The release key lives outside the repo. Without it (a clean clone on another computer), release
+// builds fall back to the debug key so the build still works.
+val signingDir = File(System.getProperty("user.home"), ".config/signing/seal")
+val signingPropertiesFile = File(signingDir, "signing.properties")
+val hasReleaseKey = signingPropertiesFile.exists() && File(signingDir, "release.jks").exists()
 
 val splitApks = !project.hasProperty("noSplits")
 
@@ -28,15 +32,15 @@ val currentVersionCode = currentVersion.code.toInt()
 android {
     compileSdk = 35
 
-    if (keystorePropertiesFile.exists()) {
-        val keystoreProperties = Properties()
-        keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+    if (hasReleaseKey) {
+        val signingProperties = Properties()
+        FileInputStream(signingPropertiesFile).use { signingProperties.load(it) }
         signingConfigs {
-            create("githubPublish") {
-                keyAlias = keystoreProperties["keyAlias"].toString()
-                keyPassword = keystoreProperties["keyPassword"].toString()
-                storeFile = file(keystoreProperties["storeFile"]!!)
-                storePassword = keystoreProperties["storePassword"].toString()
+            create("release") {
+                storeFile = File(signingDir, "release.jks")
+                storePassword = signingProperties.getProperty("storePassword")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = signingProperties.getProperty("keyPassword")
             }
         }
     }
@@ -100,14 +104,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("githubPublish")
-            }
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
         debug {
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("githubPublish")
-            }
+            // Debug builds have their own app ID and never install over a release, so they keep the
+            // debug key.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "app_name", "Seal Debug")

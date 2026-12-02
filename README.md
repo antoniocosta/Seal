@@ -111,6 +111,12 @@ For most devices, it is recommended to install the **arm64-v8a** version of the 
      alt="Get it on F-Droid"
      height="70">](https://f-droid.org/packages/com.junkfood.seal/) -->
 
+### Fork signing
+
+Builds from this fork (antoniocosta/Seal) are signed with their own key, CN=Antonio Costa. They can't update an install from upstream or F-Droid. Certificate SHA-256:
+
+`BE:C2:81:A8:4F:2D:54:DE:04:41:75:82:88:94:73:4B:92:19:BE:D9:21:41:1C:D4:6C:49:49:C1:81:8B:C3:7C`
+
 ## 💬 Contact
 
 Join our [Telegram Channel](https://t.me/seal_app) or [Matrix Space](https://matrix.to/#/#seal-space:matrix.org) for discussion, announcements, and releases!
