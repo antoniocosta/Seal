@@ -120,17 +120,20 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
     private val snapshotFlow = snapshotFlow { taskStateMap.toMap() }
 
     init {
-        scope.launch(Dispatchers.Default) {
-            snapshotFlow
-                .onEach { doYourWork() }
-                .map { it.countActive() }
-                .distinctUntilChanged()
-                .collect { if (it > 0) App.startService() else App.stopService() }
-        }
-
         scope.launch(Dispatchers.IO) {
             // don't write before we read
             enqueueFromBackup()
+
+            // Start working only after the restore, so queued tasks from the backup get started.
+            // A snapshotFlow that is already collecting misses writes made at app start, before
+            // any Compose UI sends apply notifications.
+            launch(Dispatchers.Default) {
+                snapshotFlow
+                    .onEach { doYourWork() }
+                    .map { it.countActive() }
+                    .distinctUntilChanged()
+                    .collect { if (it > 0) App.startService() else App.stopService() }
+            }
 
             snapshotFlow
                 .map { it.filter { it.value.downloadState !is Completed } }
